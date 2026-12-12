@@ -1,18 +1,20 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import ProductCard from "./components/ProductCard";
 import Model from "./components/UI/Model";
-import { categories, colors, formInputsList, productList } from "./data/index";
+import { categories, colors, formInputsList } from "./data/index";
 import Button from "./components/UI/Button";
 import Input from "./components/UI/Input";
 import type { IProduct } from "./interfaces/interface";
 import { Validtion } from "./validation";
 import ErrorMessage from "./components/ErrorMas";
 import Colors from "./components/UI/Colors";
-import { v4 as uuid } from "uuid";
 import Select from "./components/UI/Select";
 import type { productname } from "./types";
 import Modal from "./components/UI/Model";
 import toast, { Toaster } from "react-hot-toast";
+import "./components/Hooks/useModal";
+import { useModal } from "./components/Hooks/useModal";
+import { useProducts } from "./components/Hooks/useProducts";
 const App = () => {
   const defaultProductObj = {
     title: "",
@@ -25,8 +27,7 @@ const App = () => {
       imageURL: "",
     },
   };
-
-  const [products, setProducts] = useState<IProduct[]>(productList);
+  const { products, addProduct, removeProduct, updateProduct } = useProducts();
   const [product, setProduct] = useState<IProduct>(defaultProductObj);
   const [productToEdit, setProductToEdit] =
     useState<IProduct>(defaultProductObj);
@@ -39,18 +40,22 @@ const App = () => {
     colors: "",
   });
   const [tempColors, setTempColor] = useState<string[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isOpenEditModal, setIsOpenEditModal] = useState(false);
-  const [isOpenConfirmModal, setIsOpenConfirmModal] = useState(false);
+
+  //////////Hooks open and close modal////////////////////////
+
+  const { isOpen, open: openModal, close: closeModal } = useModal();
+  const {
+    isOpen: isOpenEditModal,
+    open: openEditModal,
+    close: closeEditModal,
+  } = useModal();
+  const {
+    isOpen: isOpenConfirmModal,
+    open: openConfirmModal,
+    close: closeConfirmModal,
+  } = useModal();
 
   const [selectedCategory, setSelectedCategory] = useState(categories[0]);
-
-  const closeModal = () => setIsOpen(false);
-  const openModal = () => setIsOpen(true);
-  const closeEditModal = () => setIsOpenEditModal(false);
-  const openEditModal = () => setIsOpenEditModal(true);
-  const closeConfirmModal = () => setIsOpenConfirmModal(false);
-  const openConfirmModal = () => setIsOpenConfirmModal(true);
 
   // ✅ onCancel معرفة صح هنا
   const onCancel = () => {
@@ -88,24 +93,17 @@ const App = () => {
       setErrors(errors);
       return;
     }
-    setProducts((prev) => [
-      {
-        ...product,
-        id: uuid(),
-        colors: tempColors,
-        category: selectedCategory,
-      },
-      ...prev,
-    ]);
+    addProduct({
+      ...product,
+      colors: tempColors,
+      category: selectedCategory,
+    });
     setProduct(defaultProductObj);
     setTempColor([]);
     closeModal();
   }
   const removeHandler = () => {
-    const filter = products.filter(
-      (product) => product.id !== productToEdit.id,
-    );
-    setProducts(filter);
+    removeProduct(products[productToEditIdx].id);
     closeConfirmModal();
     toast("Product has been deleted successfully!", {
       icon: "👏",
@@ -138,7 +136,7 @@ const App = () => {
       ...productToEdit,
       colors: tempColors.concat(productToEdit.colors),
     };
-    setProducts(updatedProducts);
+    updateProduct(updatedProducts[productToEditIdx]);
     setProductToEdit(defaultProductObj);
     setTempColor([]);
     closeEditModal();
