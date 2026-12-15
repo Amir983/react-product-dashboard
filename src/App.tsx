@@ -15,6 +15,7 @@ import toast, { Toaster } from "react-hot-toast";
 import "./components/Hooks/useModal";
 import { useModal } from "./components/Hooks/useModal";
 import { useProducts } from "./components/Hooks/useProducts";
+import { useProductForm } from "./components/Hooks/useProductForm";
 const App = () => {
   const defaultProductObj = {
     title: "",
@@ -27,22 +28,21 @@ const App = () => {
       imageURL: "",
     },
   };
-  const { products, addProduct, removeProduct, updateProduct } = useProducts();
-  const [product, setProduct] = useState<IProduct>(defaultProductObj);
+
   const [productToEdit, setProductToEdit] =
     useState<IProduct>(defaultProductObj);
   const [productToEditIdx, setProductToEditIdx] = useState<number>(0);
-  const [errors, setErrors] = useState({
-    title: "",
-    description: "",
-    imageURL: "",
-    price: "",
-    colors: "",
-  });
   const [tempColors, setTempColor] = useState<string[]>([]);
-
+  ///////////////////////////// Hooks  /////////////////////////
+  const { products, addProduct, removeProduct, updateProduct } = useProducts();
+  const {
+    product: newProduct,
+    setProduct: setNewProduct,
+    errors: newErrors,
+    setErrors: setNewErrors,
+    handleChange: handleNewChange,
+  } = useProductForm();
   //////////Hooks open and close modal////////////////////////
-
   const { isOpen, open: openModal, close: closeModal } = useModal();
   const {
     isOpen: isOpenEditModal,
@@ -59,28 +59,22 @@ const App = () => {
 
   // ✅ onCancel معرفة صح هنا
   const onCancel = () => {
-    setProduct(defaultProductObj);
+    setNewProduct(defaultProductObj);
     setTempColor([]);
     closeModal();
     closeEditModal();
   };
 
-  const producthandler = (event: ChangeEvent<HTMLInputElement>) => {
-    const { value, name } = event.target;
-    setProduct({ ...product, [name]: value });
-    setErrors({ ...errors, [name]: "" });
-  };
-
   const productEdithandler = (event: ChangeEvent<HTMLInputElement>) => {
     const { value, name } = event.target;
     setProductToEdit({ ...productToEdit, [name]: value });
-    setErrors({ ...errors, [name]: "" });
+    setNewErrors({ ...newErrors, [name]: "" });
   };
 
   function onsubmitHandler(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const { title, description, imageURL, price } = product;
-    const errors = Validtion({
+    const { title, description, imageURL, price } = newProduct;
+    const validationErrors = Validtion({
       title,
       description,
       imageURL,
@@ -88,22 +82,24 @@ const App = () => {
       colors: tempColors,
     });
     // ✅ المنطق الصح
-    const hasErrorMsg = Object.values(errors).every((value) => value === "");
+    const hasErrorMsg = Object.values(validationErrors).every(
+      (value) => value === "",
+    );
     if (!hasErrorMsg) {
-      setErrors(errors);
+      setNewErrors(validationErrors);
       return;
     }
     addProduct({
-      ...product,
+      ...newProduct,
       colors: tempColors,
       category: selectedCategory,
     });
-    setProduct(defaultProductObj);
+    setNewProduct(defaultProductObj);
     setTempColor([]);
     closeModal();
   }
   const removeHandler = () => {
-    removeProduct(products[productToEditIdx].id);
+    removeProduct(productToEdit.id);
     closeConfirmModal();
     toast("Product has been deleted successfully!", {
       icon: "👏",
@@ -118,7 +114,7 @@ const App = () => {
     const { title, description, price, imageURL } = productToEdit;
     // ✅ لو مفيش ألوان جديدة استخدم القديمة
     const colorsToSave = tempColors.length ? tempColors : productToEdit.colors;
-    const errors = Validtion({
+    const validationErrors = Validtion({
       title,
       description,
       imageURL,
@@ -126,9 +122,11 @@ const App = () => {
       colors: colorsToSave,
     });
     // ✅ المنطق الصح
-    const hasErrorMsg = Object.values(errors).every((value) => value === "");
+    const hasErrorMsg = Object.values(validationErrors).every(
+      (value) => value === "",
+    );
     if (!hasErrorMsg) {
-      setErrors(errors);
+      setNewErrors(validationErrors);
       return;
     }
     const updatedProducts = [...products];
@@ -163,10 +161,10 @@ const App = () => {
         type="text"
         id={form.id}
         name={form.name}
-        value={product[form.name]}
-        onChange={producthandler}
+        value={newProduct[form.name]}
+        onChange={handleNewChange}
       />
-      <ErrorMessage msg={errors[form.name]} />
+      <ErrorMessage msg={newErrors[form.name]} />
     </div>
   ));
 
@@ -205,7 +203,7 @@ const App = () => {
           value={productToEdit[name]}
           onChange={productEdithandler}
         />
-        <ErrorMessage msg={errors[name]} />
+        <ErrorMessage msg={newErrors[name]} />
       </div>
     );
   };
@@ -242,7 +240,7 @@ const App = () => {
           <div className="flex items-center flex-wrap space-x-1">
             {rendercolors}
           </div>
-          <ErrorMessage msg={errors.colors} />
+          <ErrorMessage msg={newErrors.colors} />
           <div className="flex items-center flex-wrap space-x-1">
             {tempColors.map((color) => (
               <span
@@ -303,7 +301,7 @@ const App = () => {
           <div className="flex space-x-2 items-center justify-center p-2">
             {rendercolors}
           </div>
-          <ErrorMessage msg={errors.colors} />
+          <ErrorMessage msg={newErrors.colors} />
           <div className="flex space-x-2 items-center justify-center p-2">
             {tempColors.concat(productToEdit.colors).map((color) => (
               <span
