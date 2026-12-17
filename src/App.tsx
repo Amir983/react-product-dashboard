@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import ProductCard from "./components/ProductCard";
 import Model from "./components/UI/Model";
 import { categories, colors, formInputsList } from "./data/index";
@@ -29,9 +29,6 @@ const App = () => {
     },
   };
 
-  const [productToEdit, setProductToEdit] =
-    useState<IProduct>(defaultProductObj);
-  const [productToEditIdx, setProductToEditIdx] = useState<number>(0);
   const [tempColors, setTempColor] = useState<string[]>([]);
   ///////////////////////////// Hooks  /////////////////////////
   const { products, addProduct, removeProduct, updateProduct } = useProducts();
@@ -42,6 +39,16 @@ const App = () => {
     setErrors: setNewErrors,
     handleChange: handleNewChange,
   } = useProductForm();
+  const {
+    product: editProduct,
+    setProduct: setEditProduct,
+    errors: editErrors,
+    setErrors: setEditErrors,
+    handleChange: handleEditChange,
+  } = useProductForm();
+  const selectProductToEdit = (product: IProduct) => {
+    setEditProduct(product);
+  };
   //////////Hooks open and close modal////////////////////////
   const { isOpen, open: openModal, close: closeModal } = useModal();
   const {
@@ -63,12 +70,6 @@ const App = () => {
     setTempColor([]);
     closeModal();
     closeEditModal();
-  };
-
-  const productEdithandler = (event: ChangeEvent<HTMLInputElement>) => {
-    const { value, name } = event.target;
-    setProductToEdit({ ...productToEdit, [name]: value });
-    setNewErrors({ ...newErrors, [name]: "" });
   };
 
   function onsubmitHandler(event: FormEvent<HTMLFormElement>): void {
@@ -99,7 +100,7 @@ const App = () => {
     closeModal();
   }
   const removeHandler = () => {
-    removeProduct(productToEdit.id);
+    removeProduct(editProduct.id);
     closeConfirmModal();
     toast("Product has been deleted successfully!", {
       icon: "👏",
@@ -111,9 +112,9 @@ const App = () => {
   };
   function onsubmitEditHandler(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const { title, description, price, imageURL } = productToEdit;
+    const { title, description, price, imageURL } = editProduct;
     // ✅ لو مفيش ألوان جديدة استخدم القديمة
-    const colorsToSave = tempColors.length ? tempColors : productToEdit.colors;
+    const colorsToSave = tempColors.length ? tempColors : editProduct.colors;
     const validationErrors = Validtion({
       title,
       description,
@@ -126,28 +127,24 @@ const App = () => {
       (value) => value === "",
     );
     if (!hasErrorMsg) {
-      setNewErrors(validationErrors);
+      setEditErrors(validationErrors);
       return;
     }
-    const updatedProducts = [...products];
-    updatedProducts[productToEditIdx] = {
-      ...productToEdit,
-      colors: tempColors.concat(productToEdit.colors),
-    };
-    updateProduct(updatedProducts[productToEditIdx]);
-    setProductToEdit(defaultProductObj);
+    updateProduct({
+      ...editProduct,
+      colors: tempColors.concat(editProduct.colors),
+    });
+    setEditProduct(defaultProductObj);
     setTempColor([]);
     closeEditModal();
   }
 
-  const rernderList = products.map((product, idx) => (
+  const rernderList = products.map((product) => (
     <ProductCard
       key={product.id}
       productLists={product}
-      setProductToEdit={setProductToEdit}
+      selectProductToEdit={selectProductToEdit}
       openEditModal={openEditModal}
-      idx={idx}
-      setProductToEditIdx={setProductToEditIdx}
       openConfirmModal={openConfirmModal}
     />
   ));
@@ -177,7 +174,7 @@ const App = () => {
           setTempColor((prev) => prev.filter((item) => item !== color));
           return;
         }
-        if (productToEdit.colors.includes(color)) {
+        if (editProduct.colors.includes(color)) {
           setTempColor((prev) => prev.filter((item) => item !== color));
           return;
         }
@@ -200,10 +197,10 @@ const App = () => {
           type="text"
           id={id}
           name={name}
-          value={productToEdit[name]}
-          onChange={productEdithandler}
+          value={editProduct[name]}
+          onChange={handleEditChange}
         />
-        <ErrorMessage msg={newErrors[name]} />
+        <ErrorMessage msg={editErrors[name]} />
       </div>
     );
   };
@@ -292,9 +289,9 @@ const App = () => {
           {renderEditproductwitherrors("price", "product price", "price")}
           <div className="text-black font-medium">
             <Select
-              selected={productToEdit.category}
+              selected={editProduct.category}
               setSelected={(value) =>
-                setProductToEdit({ ...productToEdit, category: value })
+                setEditProduct({ ...editProduct, category: value })
               }
             />
           </div>
@@ -303,7 +300,7 @@ const App = () => {
           </div>
           <ErrorMessage msg={newErrors.colors} />
           <div className="flex space-x-2 items-center justify-center p-2">
-            {tempColors.concat(productToEdit.colors).map((color) => (
+            {tempColors.concat(editProduct.colors).map((color) => (
               <span
                 key={color}
                 className="p-1 mr-1 mb-1 rounded-md text-xs text-white"

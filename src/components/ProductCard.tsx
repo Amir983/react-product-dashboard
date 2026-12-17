@@ -6,19 +6,16 @@ import Colors from "./UI/Colors";
 
 interface Iprops {
   productLists: IProduct;
-  setProductToEdit: (product: IProduct) => void;
+  selectProductToEdit: (product: IProduct) => void;
   openEditModal: () => void;
-  idx: number;
-  setProductToEditIdx: (value: number) => void;
   openConfirmModal: () => void;
 }
 
 const ProductCard = ({
   productLists,
-  setProductToEdit,
+  selectProductToEdit,
   openEditModal,
-  idx,
-  setProductToEditIdx,
+
   openConfirmModal,
 }: Iprops) => {
   const { imageURL, title, description, category, price, colors } =
@@ -31,12 +28,11 @@ const ProductCard = ({
   /* ------- HANDLER -------  */
 
   const prodctEdit = () => {
-    setProductToEdit(productLists);
+    selectProductToEdit(productLists);
     openEditModal();
-    setProductToEditIdx(idx);
   };
   const removeproduct = () => {
-    setProductToEdit(productLists);
+    selectProductToEdit(productLists);
     openConfirmModal();
   };
   return (
